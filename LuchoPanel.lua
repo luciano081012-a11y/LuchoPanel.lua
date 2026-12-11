@@ -1,6 +1,6 @@
 --==================================================
 --          LUCHOPANEL V5 - ZEROPANEL STYLE
---          100% GRATIS • MODULES + MARKS + FPS
+--          100% GRATIS • MODULES + MARKS + FPS + CMD
 --          CREADORES: luchoowlln2 & mateotungtung
 --==================================================
 
@@ -11,6 +11,7 @@ local CoreGui = game:GetService("CoreGui")
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
+local TeleportService = game:GetService("TeleportService")
 
 local player = Players.LocalPlayer
 
@@ -21,6 +22,7 @@ local PANEL = Color3.fromRGB(20, 23, 31)
 local CARD = Color3.fromRGB(26, 30, 40)
 local WHITE = Color3.fromRGB(242, 245, 250)
 local MUTED = Color3.fromRGB(145, 152, 168)
+local DISCORD_CONTACT = "luchoowlln2"
 local currentThemeName = "Purple Skull"
 local activeNav = "Home"
 
@@ -159,7 +161,7 @@ registerTheme("darkFill", main)
 round(main, 12)
 outline(main, Color3.fromRGB(45, 50, 64), 0.25)
 
--- SUBTLE DIAGONAL ACCENT STRIPES (ESTILO MODERNO)
+-- SUBTLE DIAGONAL ACCENT STRIPES
 local bgDecor = create("Frame", {
     Name = "BgDecor",
     Size = UDim2.fromScale(1, 1),
@@ -234,9 +236,9 @@ registerTheme("accentText", skullIcon)
 
 local title = create("TextLabel", {
     Position = UDim2.fromOffset(54, 11),
-    Size = UDim2.fromOffset(155, 30),
+    Size = UDim2.fromOffset(165, 30),
     BackgroundTransparency = 1,
-    Text = "LuchoPanel",
+    Text = "LuchoPANEL",
     TextColor3 = WHITE,
     Font = Enum.Font.GothamBold,
     TextSize = 18,
@@ -245,7 +247,7 @@ local title = create("TextLabel", {
 }, header)
 
 local versionBadge = create("TextLabel", {
-    Position = UDim2.fromOffset(172, 17),
+    Position = UDim2.fromOffset(182, 17),
     Size = UDim2.fromOffset(75, 20),
     BackgroundTransparency = 1,
     Text = "v5.0 • FREE",
@@ -340,7 +342,7 @@ local status = create("TextLabel", {
     Position = UDim2.new(0, 0, 1, -22),
     Size = UDim2.new(1, 0, 0, 20),
     BackgroundTransparency = 1,
-    Text = "● LuchoPanel v5.0 • 100% Gratis • luchoowlln2 & mateotungtung",
+    Text = "● LuchoPANEL v5.0 • 100% Gratis • luchoowlln2 & mateotungtung",
     TextColor3 = MUTED,
     Font = Enum.Font.Gotham,
     TextSize = 10,
@@ -350,6 +352,63 @@ local status = create("TextLabel", {
 
 local fpsConnection
 local descendantConnection
+local cmdNoclipConn = nil
+local cmdNoclipEnabled = false
+local cmdFlyConn = nil
+local cmdFlyBodyVel = nil
+local cmdFlyBodyGyro = nil
+local cmdFlyEnabled = false
+local cmdFlySpeed = 50
+local cmdInfJumpConn = nil
+local cmdBangConn = nil
+local cmdBangEnabled = false
+local cmdBangTargetName = nil
+local cmdJerkConn = nil
+local cmdJerkEnabled = false
+local cmdJerkAnimTrack = nil
+local viewingPlayerName = nil
+
+local function stopJerkLoop()
+    cmdJerkEnabled = false
+    if cmdJerkConn then
+        cmdJerkConn:Disconnect()
+        cmdJerkConn = nil
+    end
+    if cmdJerkAnimTrack then
+        pcall(function()
+            cmdJerkAnimTrack:Stop()
+            cmdJerkAnimTrack:Destroy()
+        end)
+        cmdJerkAnimTrack = nil
+    end
+end
+
+local function setCameraView(targetPlayer)
+    local cam = Workspace.CurrentCamera
+    if not cam then return false end
+
+    if not targetPlayer then
+        viewingPlayerName = nil
+        local myChar = player.Character
+        local myHum = myChar and myChar:FindFirstChildOfClass("Humanoid")
+        if myHum then
+            cam.CameraType = Enum.CameraType.Custom
+            cam.CameraSubject = myHum
+        end
+        return true
+    end
+
+    local tgtChar = targetPlayer.Character
+    local tgtHum = tgtChar and tgtChar:FindFirstChildOfClass("Humanoid")
+    if tgtHum then
+        viewingPlayerName = targetPlayer.Name
+        cam.CameraType = Enum.CameraType.Custom
+        cam.CameraSubject = tgtHum
+        return true
+    end
+
+    return false
+end
 
 local function clearContent()
     if fpsConnection then
@@ -373,6 +432,32 @@ close.MouseButton1Click:Connect(function()
         descendantConnection:Disconnect()
         descendantConnection = nil
     end
+    if cmdNoclipConn then
+        cmdNoclipConn:Disconnect()
+        cmdNoclipConn = nil
+    end
+    if cmdFlyConn then
+        cmdFlyConn:Disconnect()
+        cmdFlyConn = nil
+    end
+    if cmdFlyBodyVel then
+        cmdFlyBodyVel:Destroy()
+        cmdFlyBodyVel = nil
+    end
+    if cmdFlyBodyGyro then
+        cmdFlyBodyGyro:Destroy()
+        cmdFlyBodyGyro = nil
+    end
+    if cmdInfJumpConn then
+        cmdInfJumpConn:Disconnect()
+        cmdInfJumpConn = nil
+    end
+    if cmdBangConn then
+        cmdBangConn:Disconnect()
+        cmdBangConn = nil
+    end
+    stopJerkLoop()
+    setCameraView(nil)
 
     tween(main, 0.18, { Size = UDim2.fromOffset(0, 0) })
     task.wait(0.2)
@@ -1044,7 +1129,6 @@ local function showHome()
     }, content)
     registerTheme("accentText", subWelcome)
 
-    -- COLUMNA IZQUIERDA: INTRODUCCIÓN + MÓDULOS INCLUIDOS
     local leftColumn = create("ScrollingFrame", {
         Position = UDim2.fromOffset(0, 52),
         Size = UDim2.new(0.63, -6, 1, -82),
@@ -1062,7 +1146,6 @@ local function showHome()
         SortOrder = Enum.SortOrder.LayoutOrder
     }, leftColumn)
 
-    -- TARJETA DE INTRODUCCIÓN
     local introCard = create("Frame", {
         Size = UDim2.new(1, -4, 0, 126),
         BackgroundColor3 = PANEL,
@@ -1091,7 +1174,7 @@ local function showHome()
         Position = UDim2.fromOffset(12, 27),
         Size = UDim2.new(1, -24, 0, 72),
         BackgroundTransparency = 1,
-        Text = "LuchoPanel v5 es un panel 100% gratuito sin pagos ni sistemas de llaves. Incluye 4 módulos listos para ejecutar, gestor de estados y logs, sistema de Marks para teletransporte, FPS Booster Pro con Modo Potato y personalización de temas.",
+        Text = "LuchoPANEL v5 es un panel 100% gratuito sin pagos ni sistemas de llaves. Incluye 4 módulos listos para ejecutar, sección Commands con buscador, Players en vivo, Marks para teletransporte, FPS Booster Pro con Modo Potato y personalización de temas.",
         TextColor3 = WHITE,
         Font = Enum.Font.Gotham,
         TextSize = 10,
@@ -1113,7 +1196,6 @@ local function showHome()
         ZIndex = 4
     }, introCard)
 
-    -- SECCIÓN DE MÓDULOS INCLUIDOS
     local modHeader = create("TextLabel", {
         Size = UDim2.new(1, -4, 0, 18),
         BackgroundTransparency = 1,
@@ -1169,7 +1251,6 @@ local function showHome()
         end)
     end
 
-    -- COLUMNA DERECHA: QUÉ ENCONTRÁS EN CADA SECCIÓN + CRÉDITOS
     local rightCard = create("Frame", {
         Position = UDim2.new(0.63, 2, 0, 52),
         Size = UDim2.new(0.37, -4, 1, -82),
@@ -1194,15 +1275,16 @@ local function showHome()
     }, rightCard)
     registerTheme("accentText", guideTitle)
 
-    local guideText = create("TextLabel", {
+    create("TextLabel", {
         Position = UDim2.fromOffset(12, 34),
         Size = UDim2.new(1, -24, 1, -46),
         BackgroundTransparency = 1,
         Text = "• Marks: guardá hasta 10 posiciones con X/Y/Z y hacé TP al instante.\n\n"
             .. "• Modules: mirá el estado de cada script, abrilos o revisá los Module Logs.\n\n"
+            .. "• Commands: buscá comandos y ejecutalos desde tu propia barra.\n\n"
+            .. "• Players: lista del servidor con TP, VIEW/UNVIEW y BANG/UNBANG.\n\n"
             .. "• FPS Booster: perfiles rápidos, Modo Potato y toggles para subir FPS.\n\n"
-            .. "• Themes: cambiá temas, acentos y fondos sin reiniciar el panel.\n\n"
-            .. "• Acceso: 100% gratuito.\n• Autores: luchoowlln2 y mateotungtung.",
+            .. "• Themes: cambiá temas, acentos y fondos sin reiniciar.",
         TextColor3 = WHITE,
         Font = Enum.Font.Gotham,
         TextSize = 10,
@@ -1213,6 +1295,969 @@ local function showHome()
     }, rightCard)
 
     status.Text = "● Inicio • 100% Gratis • Creadores: luchoowlln2 & mateotungtung"
+end
+
+--==================================================
+-- COMMANDS (COMANDOS INCLUIDOS + EJECUCIÓN REAL + GUI)
+--==================================================
+
+local iyCommandCache = nil
+
+local iyBuiltinCommands = {
+    { name = "agecheck", aliases = {} },
+    { name = "alogger", aliases = { "audiologger" } },
+    { name = "antilag", aliases = { "boostfps" } },
+    { name = "audiologger", aliases = { "alogger" } },
+    { name = "bang", aliases = {} },
+    { name = "btools", aliases = { "f3x" } },
+    { name = "chat", aliases = {} },
+    { name = "clearerror", aliases = {} },
+    { name = "console", aliases = {} },
+    { name = "copyjobid", aliases = {} },
+    { name = "dncycle", aliases = {} },
+    { name = "esp", aliases = {} },
+    { name = "explorer", aliases = { "dex" } },
+    { name = "fly", aliases = {} },
+    { name = "flyspeed", aliases = {} },
+    { name = "freefall", aliases = {} },
+    { name = "god", aliases = {} },
+    { name = "goto", aliases = { "tp" } },
+    { name = "headless", aliases = { "nohead" } },
+    { name = "highgraphics", aliases = {} },
+    { name = "infjump", aliases = {} },
+    { name = "invisible", aliases = { "invis" } },
+    { name = "jerk", aliases = {} },
+    { name = "joinjobid", aliases = {} },
+    { name = "jumppower", aliases = { "jp" } },
+    { name = "noclip", aliases = {} },
+    { name = "nohead", aliases = { "headless" } },
+    { name = "re", aliases = { "refresh" } },
+    { name = "rehead", aliases = { "unheadless" } },
+    { name = "rejoin", aliases = { "rj" } },
+    { name = "remotespy", aliases = { "rspy" } },
+    { name = "respawn", aliases = {} },
+    { name = "sit", aliases = {} },
+    { name = "speed", aliases = { "ws", "walkspeed" } },
+    { name = "time", aliases = {} },
+    { name = "togglefloat", aliases = {} },
+    { name = "togglefly", aliases = {} },
+    { name = "togglenoclip", aliases = {} },
+    { name = "trip", aliases = {} },
+    { name = "unantilag", aliases = { "unboostfps" } },
+    { name = "unbang", aliases = {} },
+    { name = "unesp", aliases = {} },
+    { name = "unfly", aliases = {} },
+    { name = "unheadless", aliases = { "rehead" } },
+    { name = "uninfjump", aliases = {} },
+    { name = "unjerk", aliases = {} },
+    { name = "unnoclip", aliases = {} },
+    { name = "view", aliases = { "spectate" } },
+    { name = "viewbackpack", aliases = { "viewbp" } },
+    { name = "vsay", aliases = {} }
+}
+
+local function parseIYCommands(sourceText)
+    local list = {}
+    local seen = {}
+
+    if type(sourceText) ~= "string" or #sourceText == 0 then
+        return list
+    end
+
+    for cmdName, aliasesRaw in sourceText:gmatch("addcmd%s*%(%s*['\"]([^'\"]+)['\"]%s*,%s*%b{}") do
+        local cleanName = cmdName:lower()
+        if not seen[cleanName] then
+            seen[cleanName] = true
+            local aliases = {}
+            for alias in aliasesRaw:gmatch("['\"]([^'\"]+)['\"]") do
+                local lowerAlias = alias:lower()
+                if lowerAlias ~= cleanName then
+                    table.insert(aliases, lowerAlias)
+                end
+            end
+            table.insert(list, { name = cleanName, aliases = aliases })
+        end
+    end
+
+    if #list == 0 then
+        for cmdName in sourceText:gmatch("addcmd%s*%(%s*['\"]([^'\"]+)['\"]") do
+            local cleanName = cmdName:lower()
+            if not seen[cleanName] then
+                seen[cleanName] = true
+                table.insert(list, { name = cleanName, aliases = {} })
+            end
+        end
+    end
+
+    return list
+end
+
+local function mergeCommandLists(baseList, extraList)
+    local merged = {}
+    local indexByName = {}
+
+    for _, item in ipairs(baseList) do
+        local copyAliases = {}
+        for _, a in ipairs(item.aliases or {}) do
+            table.insert(copyAliases, a)
+        end
+        local entry = { name = item.name, aliases = copyAliases }
+        table.insert(merged, entry)
+        indexByName[item.name] = entry
+    end
+
+    for _, item in ipairs(extraList or {}) do
+        local existing = indexByName[item.name]
+        if existing then
+            for _, a in ipairs(item.aliases or {}) do
+                local already = false
+                for _, ea in ipairs(existing.aliases) do
+                    if ea == a then
+                        already = true
+                        break
+                    end
+                end
+                if not already then
+                    table.insert(existing.aliases, a)
+                end
+            end
+        else
+            local entry = { name = item.name, aliases = item.aliases or {} }
+            table.insert(merged, entry)
+            indexByName[item.name] = entry
+        end
+    end
+
+    table.sort(merged, function(a, b)
+        return a.name < b.name
+    end)
+
+    return merged
+end
+
+local function fetchIYCommandList(forceRefresh)
+    if iyCommandCache and not forceRefresh then
+        return iyCommandCache, true
+    end
+
+    local combined = mergeCommandLists(iyBuiltinCommands, {})
+
+    local ok, sourceText = pcall(function()
+        return game:HttpGet("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source")
+    end)
+
+    if ok and type(sourceText) == "string" and #sourceText > 0 then
+        local parsed = parseIYCommands(sourceText)
+        if #parsed > 0 then
+            combined = mergeCommandLists(combined, parsed)
+        end
+    end
+
+    iyCommandCache = combined
+    return iyCommandCache, true
+end
+
+local function setNoclip(enable)
+    cmdNoclipEnabled = enable
+    if cmdNoclipConn then
+        cmdNoclipConn:Disconnect()
+        cmdNoclipConn = nil
+    end
+
+    if enable then
+        cmdNoclipConn = RunService.Stepped:Connect(function()
+            local char = player.Character
+            if char then
+                for _, part in ipairs(char:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.CanCollide = false
+                    end
+                end
+            end
+        end)
+    else
+        local char = player.Character
+        if char then
+            for _, part in ipairs(char:GetDescendants()) do
+                if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+                    part.CanCollide = true
+                end
+            end
+        end
+    end
+end
+
+local function setFly(enable, speedVal)
+    if type(speedVal) == "number" and speedVal > 0 then
+        cmdFlySpeed = speedVal
+    end
+
+    cmdFlyEnabled = enable
+
+    if cmdFlyConn then
+        cmdFlyConn:Disconnect()
+        cmdFlyConn = nil
+    end
+    if cmdFlyBodyVel then
+        cmdFlyBodyVel:Destroy()
+        cmdFlyBodyVel = nil
+    end
+    if cmdFlyBodyGyro then
+        cmdFlyBodyGyro:Destroy()
+        cmdFlyBodyGyro = nil
+    end
+
+    local root = getRoot()
+    local char = player.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+
+    if not enable then
+        if hum then
+            hum.PlatformStand = false
+        end
+        return
+    end
+
+    if not root or not hum then
+        cmdFlyEnabled = false
+        return
+    end
+
+    hum.PlatformStand = true
+
+    cmdFlyBodyVel = Instance.new("BodyVelocity")
+    cmdFlyBodyVel.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+    cmdFlyBodyVel.Velocity = Vector3.zero
+    cmdFlyBodyVel.Parent = root
+
+    cmdFlyBodyGyro = Instance.new("BodyGyro")
+    cmdFlyBodyGyro.MaxTorque = Vector3.new(1e5, 1e5, 1e5)
+    cmdFlyBodyGyro.P = 1e4
+    cmdFlyBodyGyro.CFrame = root.CFrame
+    cmdFlyBodyGyro.Parent = root
+
+    cmdFlyConn = RunService.RenderStepped:Connect(function()
+        local currentRoot = getRoot()
+        local cam = Workspace.CurrentCamera
+        if not cmdFlyEnabled or not currentRoot or not cam then
+            return
+        end
+
+        local moveDir = Vector3.zero
+        if UIS:IsKeyDown(Enum.KeyCode.W) then moveDir += cam.CFrame.LookVector end
+        if UIS:IsKeyDown(Enum.KeyCode.S) then moveDir -= cam.CFrame.LookVector end
+        if UIS:IsKeyDown(Enum.KeyCode.A) then moveDir -= cam.CFrame.RightVector end
+        if UIS:IsKeyDown(Enum.KeyCode.D) then moveDir += cam.CFrame.RightVector end
+        if UIS:IsKeyDown(Enum.KeyCode.Space) then moveDir += Vector3.new(0, 1, 0) end
+        if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then moveDir -= Vector3.new(0, 1, 0) end
+
+        if moveDir.Magnitude > 0 then
+            moveDir = moveDir.Unit * cmdFlySpeed
+        end
+
+        if cmdFlyBodyVel then cmdFlyBodyVel.Velocity = moveDir end
+        if cmdFlyBodyGyro then cmdFlyBodyGyro.CFrame = cam.CFrame end
+    end)
+end
+
+local function findPlayerByPartialName(partial)
+    if not partial or partial == "" then return nil end
+    local q = partial:lower()
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr.Name:lower():sub(1, #q) == q or plr.DisplayName:lower():sub(1, #q) == q then
+            return plr
+        end
+    end
+    return nil
+end
+
+local function setBang(enable, targetPartial)
+    cmdBangEnabled = enable
+
+    if cmdBangConn then
+        cmdBangConn:Disconnect()
+        cmdBangConn = nil
+    end
+
+    local char = player.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+
+    if not enable then
+        cmdBangTargetName = nil
+        if hum then
+            hum.PlatformStand = false
+        end
+        return false
+    end
+
+    local targetPlr = findPlayerByPartialName(targetPartial)
+    if not targetPlr then
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= player and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+                targetPlr = plr
+                break
+            end
+        end
+    end
+
+    if not targetPlr or not targetPlr.Character or not targetPlr.Character:FindFirstChild("HumanoidRootPart") then
+        cmdBangEnabled = false
+        return false
+    end
+
+    cmdBangTargetName = targetPlr.Name
+    local elapsed = 0
+
+    cmdBangConn = RunService.RenderStepped:Connect(function(dt)
+        if not cmdBangEnabled then return end
+        local myRoot = getRoot()
+        local myChar = player.Character
+        local myHum = myChar and myChar:FindFirstChildOfClass("Humanoid")
+        local tgtChar = targetPlr and targetPlr.Character
+        local tgtRoot = tgtChar and tgtChar:FindFirstChild("HumanoidRootPart")
+
+        if not myRoot or not tgtRoot then
+            return
+        end
+
+        if myHum then
+            myHum.PlatformStand = true
+        end
+
+        for _, part in ipairs(myChar:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = false
+            end
+        end
+
+        elapsed += dt
+        local offsetZ = 1.15 + (math.sin(elapsed * 14) * 0.55)
+        local desiredPos = tgtRoot.Position - (tgtRoot.CFrame.LookVector * offsetZ)
+        myRoot.CFrame = CFrame.lookAt(desiredPos, tgtRoot.Position)
+    end)
+
+    return true
+end
+
+local function setJerk(enable)
+    stopJerkLoop()
+
+    local char = player.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local root = getRoot()
+
+    if not enable or not char or not hum or not root then
+        return false
+    end
+
+    cmdJerkEnabled = true
+    local baseCFrame = root.CFrame
+    local elapsed = 0
+
+    cmdJerkConn = RunService.RenderStepped:Connect(function(dt)
+        if not cmdJerkEnabled then return end
+        local currentRoot = getRoot()
+        if not currentRoot then return end
+        elapsed += dt
+        local pulse = math.sin(elapsed * 16) * 0.25
+        currentRoot.CFrame = baseCFrame * CFrame.new(0, 0, pulse)
+    end)
+
+    return true
+end
+
+local function executeCustomCommand(rawInput)
+    local trimmed = rawInput:gsub("^%s+", ""):gsub("%s+$", "")
+    if trimmed == "" then
+        status.Text = "● Escribí un comando antes de ejecutar"
+        return
+    end
+
+    local parts = trimmed:split(" ")
+    local cmdName = (parts[1] or ""):lower()
+    table.remove(parts, 1)
+    local argsText = table.concat(parts, " ")
+    local arg1 = parts[1]
+
+    addModuleLog("CMD: " .. cmdName .. (argsText ~= "" and (" [" .. argsText .. "]") or ""))
+
+    local char = player.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local root = getRoot()
+    local ran = false
+
+    if cmdName == "speed" or cmdName == "ws" or cmdName == "walkspeed" then
+        local val = tonumber(arg1) or 28
+        if hum then
+            hum.WalkSpeed = val
+            status.Text = "● WalkSpeed cambiado a " .. val
+            ran = true
+        end
+
+    elseif cmdName == "jumppower" or cmdName == "jp" then
+        local val = tonumber(arg1) or 80
+        if hum then
+            hum.UseJumpPower = true
+            hum.JumpPower = val
+            status.Text = "● JumpPower cambiado a " .. val
+            ran = true
+        end
+
+    elseif cmdName == "noclip" then
+        setNoclip(true)
+        status.Text = "● Noclip activado"
+        ran = true
+
+    elseif cmdName == "unnoclip" then
+        setNoclip(false)
+        status.Text = "● Noclip desactivado"
+        ran = true
+
+    elseif cmdName == "togglenoclip" then
+        setNoclip(not cmdNoclipEnabled)
+        status.Text = cmdNoclipEnabled and "● Noclip activado" or "● Noclip desactivado"
+        ran = true
+
+    elseif cmdName == "fly" then
+        setFly(true, tonumber(arg1))
+        status.Text = "● Fly activado (WASD + Space/Ctrl)"
+        ran = true
+
+    elseif cmdName == "unfly" then
+        setFly(false)
+        status.Text = "● Fly desactivado"
+        ran = true
+
+    elseif cmdName == "togglefly" then
+        setFly(not cmdFlyEnabled, tonumber(arg1))
+        status.Text = cmdFlyEnabled and "● Fly activado" or "● Fly desactivado"
+        ran = true
+
+    elseif cmdName == "flyspeed" then
+        local sp = tonumber(arg1) or 50
+        cmdFlySpeed = sp
+        status.Text = "● FlySpeed ajustado a " .. sp
+        ran = true
+
+    elseif cmdName == "infjump" then
+        if not cmdInfJumpConn then
+            cmdInfJumpConn = UIS.JumpRequest:Connect(function()
+                local c = player.Character
+                local h = c and c:FindFirstChildOfClass("Humanoid")
+                if h then
+                    h:ChangeState(Enum.HumanoidStateType.Jumping)
+                end
+            end)
+        end
+        status.Text = "● InfJump activado"
+        ran = true
+
+    elseif cmdName == "uninfjump" then
+        if cmdInfJumpConn then
+            cmdInfJumpConn:Disconnect()
+            cmdInfJumpConn = nil
+        end
+        status.Text = "● InfJump desactivado"
+        ran = true
+
+    elseif cmdName == "sit" then
+        if hum then
+            hum.Sit = true
+            status.Text = "● Personaje sentado"
+            ran = true
+        end
+
+    elseif cmdName == "respawn" or cmdName == "re" or cmdName == "refresh" then
+        if hum then
+            hum.Health = 0
+            status.Text = "● Respawneando personaje..."
+            ran = true
+        end
+
+    elseif cmdName == "rejoin" or cmdName == "rj" then
+        pcall(function()
+            TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, player)
+        end)
+        status.Text = "● Reconectando al servidor..."
+        ran = true
+
+    elseif cmdName == "time" then
+        local t = tonumber(arg1)
+        if t then
+            Lighting.ClockTime = t
+            status.Text = "● Hora del juego cambiada a " .. t
+            ran = true
+        else
+            status.Text = "● Usá: time 14 (número de 0 a 24)"
+            ran = true
+        end
+
+    elseif cmdName == "goto" or cmdName == "tp" then
+        local target = findPlayerByPartialName(arg1)
+        local targetRoot = target and target.Character and target.Character:FindFirstChild("HumanoidRootPart")
+        if root and targetRoot then
+            root.CFrame = targetRoot.CFrame + Vector3.new(0, 3, 0)
+            status.Text = "● Teletransportado a " .. target.Name
+            ran = true
+        else
+            status.Text = "● No se encontró al jugador o no tiene personaje"
+            ran = true
+        end
+
+    elseif cmdName == "view" or cmdName == "spectate" then
+        local target = findPlayerByPartialName(arg1)
+        if target then
+            local okView = setCameraView(target)
+            status.Text = okView and ("● Viendo a " .. target.Name) or ("● " .. target.Name .. " no tiene personaje")
+        else
+            setCameraView(nil)
+            status.Text = "● Cámara devuelta a tu personaje"
+        end
+        ran = true
+
+    elseif cmdName == "btools" or cmdName == "f3x" then
+        pcall(function()
+            local backpack = player:FindFirstChildOfClass("Backpack")
+            if backpack then
+                for _, binType in ipairs({ Enum.BinType.Clone, Enum.BinType.Hammer, Enum.BinType.GameTool }) do
+                    local hopper = Instance.new("HopperBin")
+                    hopper.BinType = binType
+                    hopper.Parent = backpack
+                end
+            end
+        end)
+        status.Text = "● BTools agregados a tu mochila"
+        ran = true
+
+    elseif cmdName == "bang" then
+        local okBang = setBang(true, arg1)
+        if okBang then
+            status.Text = "● Bang activado en " .. tostring(cmdBangTargetName) .. " (usá unbang para parar)"
+        else
+            status.Text = "● No se encontró un jugador válido para bang"
+        end
+        ran = true
+
+    elseif cmdName == "unbang" then
+        setBang(false)
+        status.Text = "● Bang desactivado"
+        ran = true
+
+    elseif cmdName == "jerk" then
+        local okJerk = setJerk(true)
+        status.Text = okJerk and "● Jerk activado (usá unjerk para parar)" or "● No se encontró tu personaje"
+        ran = true
+
+    elseif cmdName == "unjerk" then
+        setJerk(false)
+        status.Text = "● Jerk desactivado"
+        ran = true
+    end
+
+    if not ran then
+        pcall(function()
+            if type(execCmd) == "function" then
+                execCmd(trimmed)
+                ran = true
+            elseif type(_G.execCmd) == "function" then
+                _G.execCmd(trimmed)
+                ran = true
+            end
+        end)
+    end
+
+    if not ran then
+        status.Text = "● Comando '" .. cmdName .. "' no implementado localmente todavía"
+    end
+end
+
+local function showCommands()
+    clearContent()
+
+    create("TextLabel", {
+        Size = UDim2.new(1, 0, 0, 30),
+        BackgroundTransparency = 1,
+        Text = "Commands",
+        TextColor3 = WHITE,
+        Font = Enum.Font.GothamBold,
+        TextSize = 21,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 3
+    }, content)
+
+    local subCmd = create("TextLabel", {
+        Position = UDim2.fromOffset(0, 26),
+        Size = UDim2.new(1, 0, 0, 18),
+        BackgroundTransparency = 1,
+        Text = "Comandos de Infinite Yield listos para buscar, seleccionar y ejecutar.",
+        TextColor3 = MUTED,
+        Font = Enum.Font.Gotham,
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 3
+    }, content)
+
+    local searchBox = create("TextBox", {
+        Position = UDim2.fromOffset(0, 50),
+        Size = UDim2.new(1, -112, 0, 32),
+        BackgroundColor3 = PANEL,
+        Text = "",
+        PlaceholderText = "Buscar comando o alias (ej: bang, jerk, fly, noclip, speed)...",
+        PlaceholderColor3 = MUTED,
+        TextColor3 = WHITE,
+        Font = Enum.Font.Gotham,
+        TextSize = 11,
+        ClearTextOnFocus = false,
+        BorderSizePixel = 0,
+        ZIndex = 3
+    }, content)
+    registerTheme("panelFill", searchBox)
+    round(searchBox, 8)
+    outline(searchBox, ACCENT, 0.55, "accentStroke")
+
+    create("UIPadding", {
+        PaddingLeft = UDim.new(0, 10),
+        PaddingRight = UDim.new(0, 10)
+    }, searchBox)
+
+    local cmdList = create("ScrollingFrame", {
+        Position = UDim2.fromOffset(0, 90),
+        Size = UDim2.new(1, -6, 0, 224),
+        BackgroundColor3 = PANEL,
+        BorderSizePixel = 0,
+        ScrollBarThickness = 4,
+        ScrollBarImageColor3 = ACCENT,
+        CanvasSize = UDim2.fromOffset(0, 0),
+        ZIndex = 3
+    }, content)
+    registerTheme("panelFill", cmdList)
+    registerTheme("accentFill", cmdList)
+    round(cmdList, 10)
+    outline(cmdList, ACCENT, 0.65, "accentStroke")
+
+    create("UIListLayout", {
+        Padding = UDim.new(0, 6),
+        SortOrder = Enum.SortOrder.LayoutOrder
+    }, cmdList)
+
+    create("UIPadding", {
+        PaddingTop = UDim.new(0, 8),
+        PaddingBottom = UDim.new(0, 8),
+        PaddingLeft = UDim.new(0, 8),
+        PaddingRight = UDim.new(0, 8)
+    }, cmdList)
+
+    local commandInput = create("TextBox", {
+        Position = UDim2.fromOffset(0, 324),
+        Size = UDim2.new(1, -92, 0, 34),
+        BackgroundColor3 = CARD,
+        Text = "",
+        PlaceholderText = "Escribí un comando acá y presioná RUN o Enter...",
+        PlaceholderColor3 = MUTED,
+        TextColor3 = WHITE,
+        Font = Enum.Font.GothamBold,
+        TextSize = 11,
+        ClearTextOnFocus = false,
+        BorderSizePixel = 0,
+        ZIndex = 3
+    }, content)
+    registerTheme("cardFill", commandInput)
+    round(commandInput, 8)
+    outline(commandInput, ACCENT, 0.55, "accentStroke")
+
+    create("UIPadding", {
+        PaddingLeft = UDim.new(0, 10),
+        PaddingRight = UDim.new(0, 10)
+    }, commandInput)
+
+    makeButton(content, "RUN", UDim2.fromOffset(458, 324), UDim2.fromOffset(78, 34), function()
+        executeCustomCommand(commandInput.Text)
+    end)
+
+    commandInput.FocusLost:Connect(function(enterPressed)
+        if enterPressed then
+            executeCustomCommand(commandInput.Text)
+        end
+    end)
+
+    local allCommands, loadedOk = fetchIYCommandList(false)
+
+    local function renderCommands(filterText)
+        for _, child in ipairs(cmdList:GetChildren()) do
+            if child:IsA("Frame") or child:IsA("TextLabel") then
+                child:Destroy()
+            end
+        end
+
+        local query = (filterText or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+        local shownCount = 0
+
+        for _, cmdData in ipairs(allCommands) do
+            local matches = (query == "") or (cmdData.name:find(query, 1, true) ~= nil)
+            if not matches then
+                for _, al in ipairs(cmdData.aliases) do
+                    if al:find(query, 1, true) then
+                        matches = true
+                        break
+                    end
+                end
+            end
+
+            if matches then
+                shownCount += 1
+                local itemCard = create("Frame", {
+                    Size = UDim2.new(1, -6, 0, 44),
+                    BackgroundColor3 = CARD,
+                    BorderSizePixel = 0,
+                    LayoutOrder = shownCount,
+                    ZIndex = 4
+                }, cmdList)
+                registerTheme("cardFill", itemCard)
+                round(itemCard, 8)
+                outline(itemCard, ACCENT, 0.72, "accentStroke")
+
+                create("TextLabel", {
+                    Position = UDim2.fromOffset(10, 5),
+                    Size = UDim2.new(1, -86, 0, 18),
+                    BackgroundTransparency = 1,
+                    Text = cmdData.name,
+                    TextColor3 = WHITE,
+                    Font = Enum.Font.GothamBold,
+                    TextSize = 12,
+                    TextXAlignment = Enum.TextXAlignment.Left,
+                    ZIndex = 5
+                }, itemCard)
+
+                local aliasStr = (#cmdData.aliases > 0) and ("Aliases: " .. table.concat(cmdData.aliases, ", ")) or "Sin aliases"
+                create("TextLabel", {
+                    Position = UDim2.fromOffset(10, 23),
+                    Size = UDim2.new(1, -86, 0, 16),
+                    BackgroundTransparency = 1,
+                    Text = aliasStr,
+                    TextColor3 = MUTED,
+                    Font = Enum.Font.Gotham,
+                    TextSize = 10,
+                    TextTruncate = Enum.TextTruncate.AtEnd,
+                    TextXAlignment = Enum.TextXAlignment.Left,
+                    ZIndex = 5
+                }, itemCard)
+
+                makeButton(itemCard, "USE", UDim2.new(1, -72, 0, 8), UDim2.fromOffset(60, 28), function()
+                    commandInput.Text = cmdData.name .. " "
+                    commandInput:CaptureFocus()
+                    status.Text = "● Comando seleccionado: " .. cmdData.name
+                end)
+            end
+        end
+
+        if shownCount == 0 then
+            create("TextLabel", {
+                Size = UDim2.new(1, -12, 0, 50),
+                BackgroundTransparency = 1,
+                Text = "No se encontraron comandos con ese filtro.",
+                TextColor3 = MUTED,
+                Font = Enum.Font.Gotham,
+                TextSize = 11,
+                ZIndex = 4
+            }, cmdList)
+            cmdList.CanvasSize = UDim2.fromOffset(0, 66)
+        else
+            cmdList.CanvasSize = UDim2.fromOffset(0, (shownCount * 50) + 16)
+        end
+
+        cmdList.CanvasPosition = Vector2.zero
+        subCmd.Text = "Mostrando " .. shownCount .. " de " .. #allCommands .. " comandos disponibles."
+    end
+
+    makeButton(content, "RELOAD", UDim2.fromOffset(438, 50), UDim2.fromOffset(98, 32), function()
+        allCommands, loadedOk = fetchIYCommandList(true)
+        renderCommands(searchBox.Text)
+        status.Text = "● Lista de comandos actualizada"
+    end)
+
+    searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+        renderCommands(searchBox.Text)
+    end)
+
+    renderCommands("")
+    status.Text = "● " .. #allCommands .. " comandos listos en Commands"
+end
+
+--==================================================
+-- PLAYERS (LISTA DEL SERVIDOR + TP / VIEW / BANG)
+--==================================================
+
+local function showPlayers()
+    clearContent()
+
+    create("TextLabel", {
+        Size = UDim2.new(1, 0, 0, 30),
+        BackgroundTransparency = 1,
+        Text = "Players",
+        TextColor3 = WHITE,
+        Font = Enum.Font.GothamBold,
+        TextSize = 21,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 3
+    }, content)
+
+    local subPlayers = create("TextLabel", {
+        Position = UDim2.fromOffset(0, 26),
+        Size = UDim2.new(1, 0, 0, 18),
+        BackgroundTransparency = 1,
+        Text = "Acciones rápidas sobre jugadores conectados en el servidor.",
+        TextColor3 = MUTED,
+        Font = Enum.Font.Gotham,
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 3
+    }, content)
+
+    makeButton(content, "UNVIEW", UDim2.fromOffset(332, 50), UDim2.fromOffset(96, 30), function()
+        setCameraView(nil)
+        status.Text = "● Cámara devuelta a tu personaje"
+        showPlayers()
+    end)
+
+    makeButton(content, "REFRESH", UDim2.fromOffset(436, 50), UDim2.fromOffset(100, 30), function()
+        showPlayers()
+        status.Text = "● Lista de jugadores actualizada"
+    end)
+
+    local playersList = create("ScrollingFrame", {
+        Position = UDim2.fromOffset(0, 88),
+        Size = UDim2.new(1, -6, 0, 266),
+        BackgroundColor3 = PANEL,
+        BorderSizePixel = 0,
+        ScrollBarThickness = 4,
+        ScrollBarImageColor3 = ACCENT,
+        CanvasSize = UDim2.fromOffset(0, 0),
+        ZIndex = 3
+    }, content)
+    registerTheme("panelFill", playersList)
+    registerTheme("accentFill", playersList)
+    round(playersList, 10)
+    outline(playersList, ACCENT, 0.65, "accentStroke")
+
+    create("UIListLayout", {
+        Padding = UDim.new(0, 7),
+        SortOrder = Enum.SortOrder.LayoutOrder
+    }, playersList)
+
+    create("UIPadding", {
+        PaddingTop = UDim.new(0, 8),
+        PaddingBottom = UDim.new(0, 8),
+        PaddingLeft = UDim.new(0, 8),
+        PaddingRight = UDim.new(0, 8)
+    }, playersList)
+
+    local others = {}
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= player then
+            table.insert(others, plr)
+        end
+    end
+
+    table.sort(others, function(a, b)
+        return a.Name:lower() < b.Name:lower()
+    end)
+
+    if #others == 0 then
+        create("TextLabel", {
+            Size = UDim2.new(1, -12, 0, 56),
+            BackgroundTransparency = 1,
+            Text = "No hay otros jugadores conectados en este servidor ahora mismo.",
+            TextColor3 = MUTED,
+            Font = Enum.Font.Gotham,
+            TextSize = 11,
+            ZIndex = 4
+        }, playersList)
+        playersList.CanvasSize = UDim2.fromOffset(0, 72)
+    else
+        for idx, targetPlr in ipairs(others) do
+            local rowCard = create("Frame", {
+                Size = UDim2.new(1, -6, 0, 54),
+                BackgroundColor3 = CARD,
+                BorderSizePixel = 0,
+                LayoutOrder = idx,
+                ZIndex = 4
+            }, playersList)
+            registerTheme("cardFill", rowCard)
+            round(rowCard, 8)
+            outline(rowCard, ACCENT, 0.72, "accentStroke")
+
+            create("TextLabel", {
+                Position = UDim2.fromOffset(10, 6),
+                Size = UDim2.new(1, -245, 0, 18),
+                BackgroundTransparency = 1,
+                Text = targetPlr.DisplayName,
+                TextColor3 = WHITE,
+                Font = Enum.Font.GothamBold,
+                TextSize = 12,
+                TextTruncate = Enum.TextTruncate.AtEnd,
+                TextXAlignment = Enum.TextXAlignment.Left,
+                ZIndex = 5
+            }, rowCard)
+
+            local isBangTarget = cmdBangEnabled and (cmdBangTargetName == targetPlr.Name)
+            local isViewTarget = (viewingPlayerName == targetPlr.Name)
+            local stateInfo = "@" .. targetPlr.Name
+            if isViewTarget then stateInfo ..= " • VIENDO" end
+            if isBangTarget then stateInfo ..= " • BANG ON" end
+
+            create("TextLabel", {
+                Position = UDim2.fromOffset(10, 26),
+                Size = UDim2.new(1, -245, 0, 18),
+                BackgroundTransparency = 1,
+                Text = stateInfo,
+                TextColor3 = isBangTarget and Color3.fromRGB(255, 110, 145) or MUTED,
+                Font = Enum.Font.Gotham,
+                TextSize = 10,
+                TextTruncate = Enum.TextTruncate.AtEnd,
+                TextXAlignment = Enum.TextXAlignment.Left,
+                ZIndex = 5
+            }, rowCard)
+
+            makeButton(rowCard, "TP", UDim2.new(1, -230, 0, 12), UDim2.fromOffset(48, 30), function()
+                local myRoot = getRoot()
+                local tgtRoot = targetPlr.Character and targetPlr.Character:FindFirstChild("HumanoidRootPart")
+                if myRoot and tgtRoot then
+                    myRoot.CFrame = tgtRoot.CFrame + Vector3.new(0, 3, 0)
+                    status.Text = "● Teletransportado a " .. targetPlr.Name
+                    addModuleLog("Players TP -> " .. targetPlr.Name)
+                else
+                    status.Text = "● No se pudo teletransportar a " .. targetPlr.Name
+                end
+            end)
+
+            makeButton(rowCard, isViewTarget and "UNVIEW" or "VIEW", UDim2.new(1, -176, 0, 12), UDim2.fromOffset(74, 30), function()
+                if isViewTarget then
+                    setCameraView(nil)
+                    status.Text = "● Dejaste de ver a " .. targetPlr.Name
+                else
+                    local okView = setCameraView(targetPlr)
+                    status.Text = okView and ("● Viendo a " .. targetPlr.Name) or ("● " .. targetPlr.Name .. " no tiene personaje")
+                end
+                showPlayers()
+            end)
+
+            makeButton(rowCard, isBangTarget and "UNBANG" or "BANG", UDim2.new(1, -96, 0, 12), UDim2.fromOffset(82, 30), function()
+                if isBangTarget then
+                    setBang(false)
+                    status.Text = "● Bang desactivado en " .. targetPlr.Name
+                else
+                    local okBang = setBang(true, targetPlr.Name)
+                    status.Text = okBang and ("● Bang activado en " .. targetPlr.Name) or ("● No se pudo aplicar bang a " .. targetPlr.Name)
+                end
+                showPlayers()
+            end)
+        end
+
+        playersList.CanvasSize = UDim2.fromOffset(0, (#others * 61) + 16)
+    end
+
+    subPlayers.Text = "Jugadores en el servidor: " .. #others .. " (sin incluirte a vos)."
+    status.Text = "● Players cargado • " .. #others .. " jugadores disponibles"
 end
 
 --==================================================
@@ -1233,7 +2278,7 @@ local function showThemes()
         ZIndex = 3
     }, content)
 
-    local sub = create("TextLabel", {
+    create("TextLabel", {
         Position = UDim2.fromOffset(0, 28),
         Size = UDim2.new(1, 0, 0, 20),
         BackgroundTransparency = 1,
@@ -1335,7 +2380,7 @@ local function showThemes()
 end
 
 --==================================================
--- SETTINGS
+-- SETTINGS + CONTACTO PARA BUGS
 --==================================================
 
 local function showSettings()
@@ -1354,7 +2399,7 @@ local function showSettings()
 
     local card = create("Frame", {
         Position = UDim2.fromOffset(0, 48),
-        Size = UDim2.new(1, -6, 0, 165),
+        Size = UDim2.new(1, -6, 0, 150),
         BackgroundColor3 = PANEL,
         BorderSizePixel = 0,
         ZIndex = 3
@@ -1363,21 +2408,21 @@ local function showSettings()
     round(card, 10)
     outline(card, ACCENT, 0.55, "accentStroke")
 
-    create("TextLabel", {
+    local panelInfoTitle = create("TextLabel", {
         Position = UDim2.fromOffset(14, 12),
         Size = UDim2.new(1, -28, 0, 22),
         BackgroundTransparency = 1,
-        Text = "LuchoPanel v5.0 • 100% Gratuito",
+        Text = "LuchoPANEL v5.0 • 100% Gratuito",
         TextColor3 = ACCENT,
         Font = Enum.Font.GothamBold,
         TextSize = 13,
         TextXAlignment = Enum.TextXAlignment.Left,
         ZIndex = 4
     }, card)
-    registerTheme("accentText", card:FindFirstChildOfClass("TextLabel"))
+    registerTheme("accentText", panelInfoTitle)
 
     create("TextLabel", {
-        Position = UDim2.fromOffset(14, 38),
+        Position = UDim2.fromOffset(14, 36),
         Size = UDim2.new(1, -28, 0, 20),
         BackgroundTransparency = 1,
         Text = "Creadores: luchoowlln2 & mateotungtung",
@@ -1389,7 +2434,7 @@ local function showSettings()
     }, card)
 
     create("TextLabel", {
-        Position = UDim2.fromOffset(14, 60),
+        Position = UDim2.fromOffset(14, 56),
         Size = UDim2.new(1, -28, 0, 20),
         BackgroundTransparency = 1,
         Text = "Tema activo: " .. currentThemeName .. "  •  Marks guardados: " .. #savedPoints .. "/" .. MAX_POINTS,
@@ -1400,10 +2445,78 @@ local function showSettings()
         ZIndex = 4
     }, card)
 
-    makeButton(card, "CLEAR ALL MARKS", UDim2.fromOffset(14, 104), UDim2.new(1, -28, 0, 36), function()
+    makeButton(card, "CLEAR ALL MARKS", UDim2.fromOffset(14, 94), UDim2.new(1, -28, 0, 36), function()
         table.clear(savedPoints)
         status.Text = "● Todos los puntos eliminados"
         showSettings()
+    end)
+
+    local bugCard = create("Frame", {
+        Position = UDim2.fromOffset(0, 208),
+        Size = UDim2.new(1, -6, 0, 134),
+        BackgroundColor3 = PANEL,
+        BorderSizePixel = 0,
+        ZIndex = 3
+    }, content)
+    registerTheme("panelFill", bugCard)
+    round(bugCard, 10)
+    outline(bugCard, ACCENT, 0.55, "accentStroke")
+
+    local bugTitle = create("TextLabel", {
+        Position = UDim2.fromOffset(14, 12),
+        Size = UDim2.new(1, -28, 0, 20),
+        BackgroundTransparency = 1,
+        Text = "CONTACTO PARA REPORTAR BUGS",
+        TextColor3 = ACCENT,
+        Font = Enum.Font.GothamBold,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 4
+    }, bugCard)
+    registerTheme("accentText", bugTitle)
+
+    create("TextLabel", {
+        Position = UDim2.fromOffset(14, 34),
+        Size = UDim2.new(1, -28, 0, 20),
+        BackgroundTransparency = 1,
+        Text = "Discord oficial: " .. DISCORD_CONTACT,
+        TextColor3 = WHITE,
+        Font = Enum.Font.GothamBold,
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 4
+    }, bugCard)
+
+    create("TextLabel", {
+        Position = UDim2.fromOffset(14, 54),
+        Size = UDim2.new(1, -28, 0, 20),
+        BackgroundTransparency = 1,
+        Text = "Si encontrás algún bug o fallo en algún comando o módulo, mandame MD por Discord.",
+        TextColor3 = MUTED,
+        Font = Enum.Font.Gotham,
+        TextSize = 10,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 4
+    }, bugCard)
+
+    makeButton(bugCard, "COPY DISCORD (" .. DISCORD_CONTACT .. ")", UDim2.fromOffset(14, 84), UDim2.new(1, -28, 0, 34), function()
+        local copied = false
+        pcall(function()
+            if type(setclipboard) == "function" then
+                setclipboard(DISCORD_CONTACT)
+                copied = true
+            elseif type(toclipboard) == "function" then
+                toclipboard(DISCORD_CONTACT)
+                copied = true
+            end
+        end)
+
+        if copied then
+            status.Text = "● Discord copiado al portapapeles: " .. DISCORD_CONTACT
+        else
+            status.Text = "● Contacto para bugs en Discord: " .. DISCORD_CONTACT
+        end
     end)
 end
 
@@ -1749,12 +2862,14 @@ end
 -- SIDEBAR NAVIGATION
 --==================================================
 
-makeNavButton("Home", "⌂", "Home", 16, showHome)
-makeNavButton("Marks", "◆", "Marks", 58, showMarks)
-makeNavButton("Modules", "▣", "Modules", 100, showModules)
-makeNavButton("FPS", "⚡", "FPS Booster", 142, showFPSBooster)
-makeNavButton("Themes", "🎨", "Themes", 184, showThemes)
-makeNavButton("Settings", "⚙", "Settings", 226, showSettings)
+makeNavButton("Home", "⌂", "Home", 14, showHome)
+makeNavButton("Marks", "◆", "Marks", 54, showMarks)
+makeNavButton("Modules", "▣", "Modules", 94, showModules)
+makeNavButton("Commands", ">_", "Commands", 134, showCommands)
+makeNavButton("Players", "👥", "Players", 174, showPlayers)
+makeNavButton("FPS", "⚡", "FPS Booster", 214, showFPSBooster)
+makeNavButton("Themes", "🎨", "Themes", 254, showThemes)
+makeNavButton("Settings", "⚙", "Settings", 294, showSettings)
 
 --==================================================
 -- MINIMIZE FUNCTION
@@ -1812,4 +2927,4 @@ end)
 
 showHome()
 
-print("LuchoPanel v5.0 iniciado • 100% Gratis • Creadores: luchoowlln2 y mateotungtung")
+print("LuchoPANEL v5.0 iniciado • 100% Gratis • Creadores: luchoowlln2 & mateotungtung")
